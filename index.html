@@ -7,9 +7,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="description" content="試算臺灣勞退新舊制、勞保老年給付，並比較退休後的請領時點和累積金額。">
   <title>臺灣退休金試算｜勞保與勞退</title>
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="calculator.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="styles.css?v=1.1.0">
+  <script defer src="calculator.js?v=1.1.0"></script>
+  <script defer src="app.js?v=1.1.0"></script>
 </head>
 <body>
   <a class="skip" href="#settings">跳到試算設定</a>
@@ -33,6 +33,7 @@
         <div class="actions">
           <button type="button" id="reset" class="secondary">恢復匿名示例</button>
           <button type="button" id="import" class="secondary">匯入本機案例</button>
+          <button type="button" id="export" class="secondary">匯出案例</button>
           <input type="file" id="case-file" accept=".json,application/json" hidden>
         </div>
       </div>
@@ -40,12 +41,12 @@
         <div class="panels">
           <fieldset>
             <legend>任職與薪資</legend>
-            <p class="hint">日期支援西元或民國，如 1980/01/01、69/01/01 或 690101。</p>
+            <p class="hint">日期可直接輸入 19701216，會自動顯示為 1970/12/16。也支援民國日期。</p>
             <div class="fields">
-              <label>出生日期<input name="birth" required></label>
-              <label>同一公司到職日<input name="hire" required></label>
-              <label>勞退新制開始日<input name="change" placeholder="空白表示全程舊制"></label>
-              <label>最後工作日／退保日<input name="retire" required></label>
+              <label>出生日期<input name="birth" data-date inputmode="numeric" required></label>
+              <label>同一公司到職日<input name="hire" data-date inputmode="numeric" required></label>
+              <label>勞退新制開始日<input name="change" data-date inputmode="numeric" placeholder="空白表示全程舊制"></label>
+              <label>最後工作日／退保日<input name="retire" data-date inputmode="numeric" required></label>
               <label>最近月薪（元）<input name="salary" type="number" min="1" required></label>
               <label>最近薪資涵蓋月數<input name="recent" type="number" min="1" max="1200" required></label>
               <label>先前月薪（元）<input name="priorSalary" type="number" min="1" required></label>
@@ -63,14 +64,14 @@
               <label>雇主提繳率（%）<input name="employer" type="number" min="6" max="100" step="any" required></label>
               <label>自提率（%）<input name="self" type="number" min="0" max="6" step="any" required></label>
               <label>假設年化收益率（%）<input name="growth" type="number" min="0" max="30" step="any" required></label>
-              <label>勞退新制請領日<input name="newDate" placeholder="空白採60歲或最後工作日"></label>
+              <label>勞退新制請領日<input name="newDate" data-date inputmode="numeric" placeholder="空白採60歲或最後工作日"></label>
             </div>
             <details><summary>自提日期、實際餘額及月退參數</summary>
               <div class="fields">
-                <label>自提開始日<input name="selfStart" placeholder="空白採新制開始日"></label>
+                <label>自提開始日<input name="selfStart" data-date inputmode="numeric" placeholder="空白採新制開始日"></label>
                 <label>實際累計提繳月數<input name="newMonths" type="number" min="0" step="any" placeholder="空白依本次資料估算"></label>
                 <label>已查得專戶總額（元）<input name="account" type="number" min="0" step="any" placeholder="選填，含本金與收益"></label>
-                <label>專戶總額基準日<input name="accountDate" placeholder="空白採最後工作日"></label>
+                <label>專戶總額基準日<input name="accountDate" data-date inputmode="numeric" placeholder="空白採最後工作日"></label>
                 <label>月退平均餘命（年）<input name="life" type="number" min="1" max="60" placeholder="空白依公告生命表"></label>
                 <label>月退換算利率（%）<input name="payoutRate" type="number" min="0" max="30" step="any" required></label>
               </div>
@@ -83,7 +84,7 @@
             <div class="fields">
               <label>最高60個月平均（元）<input name="high60" type="number" min="1" max="45800" step="any" required></label>
               <label>退保前36個月平均（元）<input name="last36" type="number" min="1" max="45800" step="any" required></label>
-              <label>勞保加保日<input name="insured" placeholder="空白採到職日"></label>
+              <label>勞保加保日<input name="insured" data-date inputmode="numeric" placeholder="空白採到職日"></label>
               <label>勞保總年資月數<input name="insuredMonths" type="number" min="0" step="1" placeholder="空白按連續加保估算"></label>
             </div>
             <details><summary>投保年資與特殊資格</summary>
@@ -103,7 +104,7 @@
             <p class="hint">比較最早及全額月領，也可另加自訂日期。</p>
             <div class="fields">
               <label>退休後每月支出（元）<input name="expense" type="number" min="0" required></label>
-              <label>自訂勞保月領日<input name="insClaim" placeholder="選填，例如 2043/08/15"></label>
+              <label>自訂勞保月領日<input name="insClaim" data-date inputmode="numeric" placeholder="選填，例如 20430815"></label>
               <label>自訂方案的勞退新制<select name="customNew"><option value="cash">一次領</option><option value="monthly">月領</option></select></label>
             </div>
           </fieldset>
@@ -116,6 +117,7 @@
       <section id="results" class="section" aria-labelledby="results-title">
         <div class="section-head"><div><h2 id="results-title">金額與請領日期</h2><p id="profile"></p></div></div>
         <div id="cards" class="cards"></div>
+        <article class="report contribution-report"><h3>勞退新制分段提繳明細</h3><div id="contribution-results"></div></article>
         <div class="report-grid">
           <article class="report"><h3>勞退新制本金與收益</h3><div id="account-results"></div></article>
           <article class="report"><h3>專戶收益情境</h3><div id="yield-results"></div></article>
@@ -154,6 +156,6 @@
       </div>
     </section>
   </main>
-  <footer class="wrap footer">臺灣退休金試算 · 瀏覽器本機運算</footer>
+  <footer class="wrap footer"><span>臺灣退休金試算 · 瀏覽器本機運算</span><span>作者 WHY · 版本 v1.1.0</span></footer>
 </body>
 </html>

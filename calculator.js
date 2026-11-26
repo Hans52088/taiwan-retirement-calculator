@@ -113,15 +113,18 @@ const Retirement = (() => {
     const contributions = [];
     for (let index = monthIndex(change); hasNew && index <= monthIndex(retire); index++) {
       const month = monthDate(index);
-      const grade = index >= firstRecentMonth ? recentGrade : earlierGrade;
+      const isRecent = index >= firstRecentMonth;
+      const grade = isRecent ? recentGrade : earlierGrade;
       const share = fractions(change, end, month);
       contributions.push({
         employer: Math.round(grade * employerRate * share),
         self: Math.round(grade * selfRate * fractions(Math.max(change, selfStart), end, month)),
+        start: Math.max(month, change),
         date: Math.min(monthDate(index + 1) - DAY, retire),
         grade,
+        salary: isRecent ? salary : priorSalary,
         months: grade > 0 ? share : 0,
-        recent: index >= firstRecentMonth
+        recent: isRecent
       });
     }
     const eligibleContributionMonths = contributions

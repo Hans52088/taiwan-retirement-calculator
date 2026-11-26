@@ -10,7 +10,7 @@ const example = {
 
 const EL = id => document.getElementById(id);
 const form = EL('inputs');
-const { calculate, addMonths, age, fullMonths, iso, cumulative, monthlyAt, accrued, crossover, monthIndex } = Retirement;
+const { calculate, parseDate, addMonths, age, fullMonths, iso, cumulative, monthlyAt, accrued, crossover, monthIndex } = Retirement;
 const format = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 });
 const dollars = amount => format.format(Math.round(amount)) + ' 元';
 const date = value => iso(value).replaceAll('-', '/');
@@ -61,10 +61,36 @@ function card(title, amount, detail) {
   return element;
 }
 
-function groupedMonths(contributions, recent) {
-  const entries = contributions.filter(item => item.recent === recent);
-  return entries.length ? month(entries[0].date) + ' 至 ' + month(entries.at(-1).date) +
-    '，' + entries.length + ' 個曆月，級距 ' + dollars(entries[0].grade) : '無';
+function renderContributions(contributions) {
+  const panel = EL('contribution-results');
+  if (!contributions.length) {
+    panel.replaceChildren(node('p', '依輸入日期，沒有可列出的新制提繳期間。'));
+    return;
+  }
+  const groups = [];
+  for (const payment of contributions) {
+    let group = groups.at(-1);
+    if (!group || group.recent !== payment.recent || group.employer !== payment.employer || group.self !== payment.self) {
+      group = { ...payment, count: 0, total: 0 };
+      groups.push(group);
+    }
+    group.date = payment.date;
+    group.count += 1;
+    group.total += payment.employer + payment.self;
+  }
+  let runningTotal = 0;
+  const rows = groups.map(group => {
+    runningTotal += group.total;
+    return [date(group.start) + '～' + date(group.date), dollars(group.salary), dollars(group.grade),
+      format.format(group.count) + ' 個月', dollars(group.employer), dollars(group.self),
+      dollars(group.total), dollars(runningTotal)];
+  });
+  panel.replaceChildren(
+    node('p', '依輸入的月薪、申報級距與提繳日期分段。首末月或自提起始月如未滿整月，表中列出該月按日折算的金額。'),
+    table(['提繳期間', '實際月薪', '月提繳工資', '涵蓋曆月', '雇主每月提繳', '每月自提', '本段提繳本金', '累積提繳本金'],
+      rows, '勞退新制分段提繳明細'),
+    node('p', '最後一欄為雇主與自提逐段累積的本金。收益與專戶估值見下表。')
+  );
 }
 
 function renderAmounts(r) {
@@ -89,8 +115,8 @@ function renderAmounts(r) {
 
   const a = r.atRetire;
   const b = r.atClaim;
+  renderContributions(r.contributions);
   EL('account-results').replaceChildren(
-    node('p', '先前提繳 ' + groupedMonths(r.contributions, false) + '。最近提繳 ' + groupedMonths(r.contributions, true) + '。'),
     table(['項目', '最後工作日', '申請日'], [
       ['雇主本金', dollars(a.employer), dollars(b.employer)],
       ['雇主收益估算', dollars(a.employerValue - a.employer), dollars(b.employerValue - b.employer)],
@@ -267,13 +293,17 @@ function drawChart() {
   });
 }
 
+function readInputs() {
+  const inputs = Object.fromEntries(new FormData(form));
+  for (const key of ['retained', 'female']) inputs[key] = form.elements[key].checked;
+  return inputs;
+}
+
 function update() {
   const status = EL('form-status');
   try {
     if (!form.checkValidity()) throw Error('請檢查必填欄位與數字範圍。');
-    const inputs = Object.fromEntries(new FormData(form));
-    for (const key of ['retained', 'female']) inputs[key] = form.elements[key].checked;
-    result = calculate(inputs);
+    result = calculate(readInputs());
     EL('output').hidden = false;
     renderAmounts(result);
     renderComparison(result);
@@ -298,18 +328,39 @@ function load(values, mode) {
   update();
 }
 
+function normalizeDate(field) {
+  const parsed = parseDate(field.value);
+  if (Number.isFinite(parsed)) field.value = date(parsed);
+}
+
 form.addEventListener('submit', event => {
   event.preventDefault();
   update();
 });
-form.addEventListener('input', () => {
+form.addEventListener('input', event => {
+  const field = event.target;
+  if (field.hasAttribute('data-date') && /^\d{8}$/.test(field.value)) normalizeDate(field);
   EL('input-mode').textContent = '目前使用修改後的資料，輸入只在瀏覽器運算。';
   update();
+});
+form.addEventListener('focusout', event => {
+  if (event.target.hasAttribute('data-date')) normalizeDate(event.target);
 });
 EL('chart-age').addEventListener('input', drawChart);
 new ResizeObserver(drawChart).observe(EL('chart').parentElement);
 EL('reset').addEventListener('click', () => load(example, '目前使用匿名示例，欄位可直接修改。輸入只在瀏覽器運算。'));
 EL('import').addEventListener('click', () => EL('case-file').click());
+EL('export').addEventListener('click', () => {
+  const json = JSON.stringify(readInputs(), null, 2) + '\n';
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  const link = node('a');
+  link.href = url;
+  link.download = '退休試算.local.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 EL('case-file').addEventListener('change', async event => {
   const file = event.target.files[0];
   if (!file) return;
