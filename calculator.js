@@ -116,13 +116,16 @@ const Retirement = (() => {
       const isRecent = index >= firstRecentMonth;
       const grade = isRecent ? recentGrade : earlierGrade;
       const share = fractions(change, end, month);
+      const selfShare = fractions(Math.max(change, selfStart), end, month);
       contributions.push({
         employer: Math.round(grade * employerRate * share),
-        self: Math.round(grade * selfRate * fractions(Math.max(change, selfStart), end, month)),
+        self: Math.round(grade * selfRate * selfShare),
         start: Math.max(month, change),
         date: Math.min(monthDate(index + 1) - DAY, retire),
         grade,
         salary: isRecent ? salary : priorSalary,
+        share,
+        selfShare,
         months: grade > 0 ? share : 0,
         recent: isRecent
       });
@@ -239,7 +242,7 @@ const Retirement = (() => {
     return {
       birth, retire, end, change, hire, avg, bases, oldEligible, oldAmount, retirementAge, workMonths,
       hasAccount, historyMonths, newDate, newFirst, life, factor, atRetire, atClaim, newMonthly,
-      hasSnapshot, snapshotDate, contributions, scenarios: [...new Set([0.03, 0.05, 0.07, yieldRate])].sort()
+      hasSnapshot, snapshotDate, contributions, employerRate, selfRate, scenarios: [...new Set([0.03, 0.05, 0.07, yieldRate])].sort()
         .map(rate => ({ rate, retire: balance(retire, rate).total, claim: balance(newDate, rate).total })),
       insuredMonths, years, oneTime, shortLump, early, regular, earliest, standardClaim, statutoryAge, formulaA, formulaB,
       pension, custom, ageRows, schemes, gapMonths, expense, minNewDate

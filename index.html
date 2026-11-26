@@ -7,9 +7,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="description" content="試算臺灣勞退新舊制、勞保老年給付，並比較退休後的請領時點和累積金額。">
   <title>臺灣退休金試算｜勞保與勞退</title>
-  <link rel="stylesheet" href="styles.css?v=1.1.0">
-  <script defer src="calculator.js?v=1.1.0"></script>
-  <script defer src="app.js?v=1.1.0"></script>
+  <link rel="stylesheet" href="styles.css?v=1.2.0">
+  <script defer src="calculator.js?v=1.2.0"></script>
+  <script defer src="app.js?v=1.2.0"></script>
 </head>
 <body>
   <a class="skip" href="#settings">跳到試算設定</a>
@@ -57,7 +57,7 @@
 
           <fieldset>
             <legend>勞退新制專戶</legend>
-            <p class="hint">按實際申報級距輸入，薪資月份從最後工作日所在月份倒數。</p>
+            <p class="hint">月提繳工資請填勞保局明細上的申報級距。下方以級距乘提繳率，按先前與最近兩段計算。</p>
             <div class="fields">
               <label>先前月提繳工資（元）<input name="earlierGrade" type="number" min="0" max="150000" required></label>
               <label>最近月提繳工資（元）<input name="recentGrade" type="number" min="0" max="150000" required></label>
@@ -75,6 +75,10 @@
                 <label>月退平均餘命（年）<input name="life" type="number" min="1" max="60" placeholder="空白依公告生命表"></label>
                 <label>月退換算利率（%）<input name="payoutRate" type="number" min="0" max="30" step="any" required></label>
               </div>
+            </details>
+            <details class="contribution-steps" open>
+              <summary>查看每段提繳算式</summary>
+              <div id="contribution-formulas"></div>
             </details>
           </fieldset>
 
@@ -156,6 +160,6 @@
       </div>
     </section>
   </main>
-  <footer class="wrap footer"><span>臺灣退休金試算 · 瀏覽器本機運算</span><span>作者 WHY · 版本 v1.1.0</span></footer>
+  <footer class="wrap footer"><span>臺灣退休金試算 · 瀏覽器本機運算</span><span>作者 WHY · 版本 v1.2.0</span></footer>
 </body>
 </html>

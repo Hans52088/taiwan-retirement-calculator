@@ -12,6 +12,7 @@ const EL = id => document.getElementById(id);
 const form = EL('inputs');
 const { calculate, parseDate, addMonths, age, fullMonths, iso, cumulative, monthlyAt, accrued, crossover, monthIndex } = Retirement;
 const format = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat('zh-TW', { style: 'percent', maximumFractionDigits: 12 });
 const dollars = amount => format.format(Math.round(amount)) + ' 元';
 const date = value => iso(value).replaceAll('-', '/');
 const month = value => date(value).slice(0, 7);
@@ -61,30 +62,59 @@ function card(title, amount, detail) {
   return element;
 }
 
-function renderContributions(contributions) {
+function renderContributions({ contributions, employerRate, selfRate }) {
   const panel = EL('contribution-results');
+  const formulas = EL('contribution-formulas');
   if (!contributions.length) {
-    panel.replaceChildren(node('p', '依輸入日期，沒有可列出的新制提繳期間。'));
+    const message = '依輸入日期，沒有可列出的新制提繳期間。';
+    panel.replaceChildren(node('p', message));
+    formulas.replaceChildren(node('p', message, 'hint'));
     return;
   }
   const groups = [];
   for (const payment of contributions) {
     let group = groups.at(-1);
-    if (!group || group.recent !== payment.recent || group.employer !== payment.employer || group.self !== payment.self) {
-      group = { ...payment, count: 0, total: 0 };
+    if (!group || group.recent !== payment.recent || group.share !== payment.share || group.selfShare !== payment.selfShare) {
+      group = { ...payment, count: 0 };
       groups.push(group);
     }
     group.date = payment.date;
     group.count += 1;
-    group.total += payment.employer + payment.self;
   }
   let runningTotal = 0;
+  let salaryTotal = 0;
+  const steps = [];
   const rows = groups.map(group => {
-    runningTotal += group.total;
-    return [date(group.start) + '～' + date(group.date), dollars(group.salary), dollars(group.grade),
-      format.format(group.count) + ' 個月', dollars(group.employer), dollars(group.self),
-      dollars(group.total), dollars(runningTotal)];
+    const period = date(group.start) + '～' + date(group.date);
+    const count = format.format(group.count) + ' 個月';
+    const monthly = group.employer + group.self;
+    const subtotal = monthly * group.count;
+    runningTotal += subtotal;
+    salaryTotal += group.salary * group.count;
+
+    const monthlyFormula = (label, rate, share, amount) => label + ' ' + format.format(group.grade) +
+      ' 元 × ' + percent.format(rate) + (share === 1 ? '' : ' × ' + Math.round(share * 30) + '/30') +
+      ' ＝ ' + dollars(amount);
+    const detail = node('section', null, 'formula-period');
+    const title = (group.recent ? '最近' : '先前') + ' · ' + period;
+    detail.append(
+      node('h4', title),
+      node('p', '實際月薪 ' + dollars(group.salary) + '，月提繳工資 ' + dollars(group.grade)),
+      node('p', '月薪合計 ' + dollars(group.salary) + ' × ' + count + ' ＝ ' + dollars(group.salary * group.count)),
+      node('p', monthlyFormula('雇主每月提繳', employerRate, group.share, group.employer)),
+      node('p', monthlyFormula('每月自提', selfRate, group.selfShare, group.self)),
+      node('strong', '本段本金（' + format.format(group.employer) + ' ＋ ' + format.format(group.self) +
+        '）元 × ' + count + ' ＝ ' + dollars(subtotal))
+    );
+    steps.push(detail);
+    return [period, dollars(group.salary), dollars(group.grade), count, dollars(group.employer), dollars(group.self),
+      dollars(subtotal), dollars(runningTotal)];
   });
+  formulas.replaceChildren(
+    ...steps,
+    node('p', '月薪合計 ' + dollars(salaryTotal) + '（按涵蓋曆月估算，每個月以整月月薪計）', 'hint'),
+    node('p', '累積提繳本金 ' + rows.map(row => row[6]).join(' ＋ ') + ' ＝ ' + dollars(runningTotal), 'formula-total')
+  );
   panel.replaceChildren(
     node('p', '依輸入的月薪、申報級距與提繳日期分段。首末月或自提起始月如未滿整月，表中列出該月按日折算的金額。'),
     table(['提繳期間', '實際月薪', '月提繳工資', '涵蓋曆月', '雇主每月提繳', '每月自提', '本段提繳本金', '累積提繳本金'],
@@ -115,7 +145,7 @@ function renderAmounts(r) {
 
   const a = r.atRetire;
   const b = r.atClaim;
-  renderContributions(r.contributions);
+  renderContributions(r);
   EL('account-results').replaceChildren(
     table(['項目', '最後工作日', '申請日'], [
       ['雇主本金', dollars(a.employer), dollars(b.employer)],
@@ -312,6 +342,7 @@ function update() {
   } catch (error) {
     result = null;
     EL('output').hidden = true;
+    EL('contribution-formulas').replaceChildren(node('p', '請先確認表單日期與數字，再查看算式。', 'hint'));
     status.className = 'error';
     status.textContent = error.message;
   }
