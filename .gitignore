@@ -1,0 +1,3 @@
+*.local.json
+*.local.test.cjs
+.DS_Store

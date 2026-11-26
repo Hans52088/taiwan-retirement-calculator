@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="description" content="試算臺灣勞退新舊制、勞保老年給付，並比較退休後的請領時點和累積金額。">
+  <title>臺灣退休金試算｜勞保與勞退</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="calculator.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#settings">跳到試算設定</a>
+  <header class="masthead">
+    <div class="wrap top"><a class="brand" href="#">退休金試算</a><span>臺灣 · 新臺幣</span></div>
+    <div class="wrap hero">
+      <div>
+        <p class="eyebrow">勞工退休規劃</p>
+        <h1>臺灣退休金試算</h1>
+        <p>看清楚勞退舊制、勞退新制與勞保老年給付，從離職到請領月退的每一步。</p>
+      </div>
+      <nav aria-label="頁內導覽"><a href="#settings">試算設定</a><a href="#results">金額與日期</a><a href="#comparison">方案比較</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <noscript>請開啟 JavaScript 以進行本機試算。</noscript>
+    <section id="settings" class="section" aria-labelledby="settings-title">
+      <div class="section-head">
+        <div><h2 id="settings-title">試算設定</h2><p id="input-mode">目前使用匿名示例，欄位可直接修改。輸入只在瀏覽器運算。</p></div>
+        <div class="actions">
+          <button type="button" id="reset" class="secondary">恢復匿名示例</button>
+          <button type="button" id="import" class="secondary">匯入本機案例</button>
+          <input type="file" id="case-file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <form id="inputs" autocomplete="off">
+        <div class="panels">
+          <fieldset>
+            <legend>任職與薪資</legend>
+            <p class="hint">日期支援西元或民國，如 1980/01/01、69/01/01 或 690101。</p>
+            <div class="fields">
+              <label>出生日期<input name="birth" required></label>
+              <label>同一公司到職日<input name="hire" required></label>
+              <label>勞退新制開始日<input name="change" placeholder="空白表示全程舊制"></label>
+              <label>最後工作日／退保日<input name="retire" required></label>
+              <label>最近月薪（元）<input name="salary" type="number" min="1" required></label>
+              <label>最近薪資涵蓋月數<input name="recent" type="number" min="1" max="1200" required></label>
+              <label>先前月薪（元）<input name="priorSalary" type="number" min="1" required></label>
+              <label>法定月平均工資（元）<input name="average" type="number" min="1" step="any" placeholder="空白按近6個月薪資估算"></label>
+            </div>
+            <label class="check"><input name="retained" type="checkbox"> 舊制年資尚未結清，且自到職起適用勞基法</label>
+          </fieldset>
+
+          <fieldset>
+            <legend>勞退新制專戶</legend>
+            <p class="hint">按實際申報級距輸入，薪資月份從最後工作日所在月份倒數。</p>
+            <div class="fields">
+              <label>先前月提繳工資（元）<input name="earlierGrade" type="number" min="0" max="150000" required></label>
+              <label>最近月提繳工資（元）<input name="recentGrade" type="number" min="0" max="150000" required></label>
+              <label>雇主提繳率（%）<input name="employer" type="number" min="6" max="100" step="any" required></label>
+              <label>自提率（%）<input name="self" type="number" min="0" max="6" step="any" required></label>
+              <label>假設年化收益率（%）<input name="growth" type="number" min="0" max="30" step="any" required></label>
+              <label>勞退新制請領日<input name="newDate" placeholder="空白採60歲或最後工作日"></label>
+            </div>
+            <details><summary>自提日期、實際餘額及月退參數</summary>
+              <div class="fields">
+                <label>自提開始日<input name="selfStart" placeholder="空白採新制開始日"></label>
+                <label>實際累計提繳月數<input name="newMonths" type="number" min="0" step="any" placeholder="空白依本次資料估算"></label>
+                <label>已查得專戶總額（元）<input name="account" type="number" min="0" step="any" placeholder="選填，含本金與收益"></label>
+                <label>專戶總額基準日<input name="accountDate" placeholder="空白採最後工作日"></label>
+                <label>月退平均餘命（年）<input name="life" type="number" min="1" max="60" placeholder="空白依公告生命表"></label>
+                <label>月退換算利率（%）<input name="payoutRate" type="number" min="0" max="30" step="any" required></label>
+              </div>
+            </details>
+          </fieldset>
+
+          <fieldset>
+            <legend>勞保老年給付</legend>
+            <p class="hint">輸入投保薪資平均值。加保未滿 60 或 36 個月時，請使用實際投保期間的平均。</p>
+            <div class="fields">
+              <label>最高60個月平均（元）<input name="high60" type="number" min="1" max="45800" step="any" required></label>
+              <label>退保前36個月平均（元）<input name="last36" type="number" min="1" max="45800" step="any" required></label>
+              <label>勞保加保日<input name="insured" placeholder="空白採到職日"></label>
+              <label>勞保總年資月數<input name="insuredMonths" type="number" min="0" step="1" placeholder="空白按連續加保估算"></label>
+            </div>
+            <details><summary>投保年資與特殊資格</summary>
+              <div class="fields">
+                <label>2009年前已有勞保年資<select name="pre2009"><option value="auto">依加保日判斷</option><option value="yes">是</option><option value="no">否</option></select></label>
+                <label>同一投保單位年資月數<input name="sameUnit" type="number" min="0" step="1" placeholder="空白依同公司期間估算"></label>
+                <label>逾60歲勞保年資月數<input name="after60" type="number" min="0" step="1" placeholder="空白依日期估算"></label>
+                <label>特殊性質工作年資月數<input name="special" type="number" min="0" step="1" placeholder="例如法定高壓室內或潛水"></label>
+                <label>可併計門檻的國保月數<input name="nationalMonths" type="number" min="0" step="1" placeholder="勞保未滿15年時適用"></label>
+              </div>
+              <label class="check"><input name="female" type="checkbox"> 女性被保險人（舊一次請領資格用）</label>
+            </details>
+          </fieldset>
+
+          <fieldset>
+            <legend>請領與生活費</legend>
+            <p class="hint">比較最早及全額月領，也可另加自訂日期。</p>
+            <div class="fields">
+              <label>退休後每月支出（元）<input name="expense" type="number" min="0" required></label>
+              <label>自訂勞保月領日<input name="insClaim" placeholder="選填，例如 2043/08/15"></label>
+              <label>自訂方案的勞退新制<select name="customNew"><option value="cash">一次領</option><option value="monthly">月領</option></select></label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="submit"><button type="submit">重新試算</button><output id="form-status" role="status"></output></div>
+      </form>
+    </section>
+
+    <div id="output" hidden>
+      <section id="results" class="section" aria-labelledby="results-title">
+        <div class="section-head"><div><h2 id="results-title">金額與請領日期</h2><p id="profile"></p></div></div>
+        <div id="cards" class="cards"></div>
+        <div class="report-grid">
+          <article class="report"><h3>勞退新制本金與收益</h3><div id="account-results"></div></article>
+          <article class="report"><h3>專戶收益情境</h3><div id="yield-results"></div></article>
+        </div>
+        <div class="report insurance"><h3>勞保年金各年齡試算</h3><div id="insurance-results"></div></div>
+      </section>
+      <section id="comparison" class="section" aria-labelledby="compare-title">
+        <div class="section-head"><div><h2 id="compare-title">請領方案比較</h2><p>以給付歸屬月份比較稅前名目金額。勞退月退後續重算、稅、通膨、年金物價調整及一次領後投資收益未納入。</p></div></div>
+        <article class="report"><h3>一次領與月領合計</h3><div id="scheme-results"></div></article>
+        <article class="report chart-report">
+          <div class="chart-head"><div><h3>各年齡的累積領取金額</h3><p class="hint">以生日所在月份月底統計。勞退月領依初始金額與估計年限列入。</p></div>
+            <label>查看年齡 <output id="age-value" for="chart-age"></output><input type="range" id="chart-age" min="60" max="95" value="75"></label>
+          </div>
+          <canvas id="chart" role="img" aria-label="各請領方案的累積金額折線圖，同一資料可在下方表格查閱。"></canvas>
+          <div id="chart-legend" class="chart-legend"></div>
+          <div id="selected-age"></div>
+          <div id="cumulative-results"></div>
+        </article>
+        <div class="report-grid">
+          <article class="report"><h3>何時追上一次領？</h3><div id="break-even"></div></article>
+          <article class="report"><h3>離職到60歲的生活費</h3><div id="gap-results"></div></article>
+        </div>
+      </section>
+    </div>
+
+    <section class="section sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">公式與官方來源</h2>
+      <p>法規及已公布級距查核日期為 2026/11/25。本頁適用於一般退休規劃，依輸入試算，實際資格、金額及入帳日以雇主或勞保局核定為準。</p>
+      <div class="report">
+        <details><summary>勞退舊制</summary><p>以保留勞基法舊制年資計基數，前15年每年2基數，其後每年1基數，上限45。畸零未滿半年以半年計，滿半年進1年。自請退休以同一事業的全部工作年資及年齡判斷。給付依契約終止時的法定月平均工資，雇主於終止契約後30日內給付。近6月薪資估算適用固定月薪情境，請以依法算得的月平均工資覆蓋津貼、獎金及除外日等差異。</p>
+          <p><a href="https://laws.mol.gov.tw/flaw/FLAWDAT0201.aspx?id=FL014930" target="_blank" rel="noopener">勞動基準法第2、53、55條</a> · <a href="https://laws.mol.gov.tw/FLAW/FLAWDOC01.aspx?flno=11&amp;id=FL030634" target="_blank" rel="noopener">勞工退休金條例第11條</a> · <a href="https://calcr2.mol.gov.tw/labor_retire" target="_blank" rel="noopener">勞動部舊制試算</a></p></details>
+        <details><summary>勞退新制</summary><p>月提繳工資乘提繳率，雇主至少6%，個人自提上限6%。全月以一個月計，非全月依提繳日數除30。模型用兩段級距、月底提繳和固定年化報酬估算。實際專戶依每日餘額分配收益，請領時依法比較全期間保證收益。月退以請領時餘額除以期初年金現值因子及12，預設 1.1473% 與目前公告生命表，未來參數可調整。年滿60歲且實際提繳滿15年可選月領。因繳納時差，申請當月及前一月未繳入部分納入金額但暫不列入資格年資。月退按季入帳，首次給付自申請次月起。本頁涵蓋一般60歲請領情境。</p>
+          <p><a href="https://data.gov.tw/dataset/13335" target="_blank" rel="noopener">歷年月提繳分級表</a> · <a href="https://www.bli.gov.tw/Files/26719" target="_blank" rel="noopener">2027年起提繳分級表</a> · <a href="https://www.bli.gov.tw/0017638.html" target="_blank" rel="noopener">收益分配</a> · <a href="https://www.bli.gov.tw/0018437.html" target="_blank" rel="noopener">月退公式</a> · <a href="https://www.bli.gov.tw/0008626.html" target="_blank" rel="noopener">發給時程</a></p></details>
+        <details><summary>勞保老年給付</summary><p>月領採最高60個月平均投保薪資，按兩式擇優，每提前或延後1年減或增4%，上限20%，未滿一年按月。勞保年資未滿15年而併國保滿15年的月領情形，於65歲且按1.55%式計算，本頁僅算勞保部分。2009年前已有勞保年資並符合離職條件者，可選一次請領，按最近36個月平均投保薪資計算。開始領取前請先確認選擇，勞保老年給付核付後不得變更。</p>
+          <p><a href="https://www.bli.gov.tw/0004856.htm" target="_blank" rel="noopener">勞保請領資格</a> · <a href="https://www.bli.gov.tw/0004857.html" target="_blank" rel="noopener">勞保給付公式</a> · <a href="https://www.bli.gov.tw/0102421.html" target="_blank" rel="noopener">勞保施行細則</a> · <a href="https://www.bli.gov.tw/Files/26684" target="_blank" rel="noopener">2027年起投保薪資分級表</a> · <a href="https://edesk.bli.gov.tw/" target="_blank" rel="noopener">勞保局 e 化服務</a></p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer">臺灣退休金試算 · 瀏覽器本機運算</footer>
+</body>
+</html>
