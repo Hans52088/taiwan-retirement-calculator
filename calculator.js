@@ -4,6 +4,16 @@ const Retirement = (() => {
   const DAY = 86400000;
   const pensionStart = Date.UTC(2009, 0, 1);
   const newSystemStart = Date.UTC(2005, 6, 1);
+  // 勞保局月提繳分級表，自 2027/01/01 生效。
+  const contributionGrades = [
+    1500, 3000, 4500, 6000, 7500, 8700, 9900, 11100, 12540, 13500,
+    15840, 16500, 17280, 17880, 19047, 20008, 21009, 22000, 23100, 24000,
+    25250, 26400, 27600, 28590, 29500, 30900, 31800, 33300, 34800, 36300,
+    38200, 40100, 42000, 43900, 45800, 48200, 50600, 53000, 55400, 57800,
+    60800, 63800, 66800, 69800, 72800, 76500, 80200, 83900, 87600, 92100,
+    96600, 101100, 105600, 110100, 115500, 120900, 126300, 131700, 137100, 142500,
+    147900, 150000
+  ];
   const lifeTable = [23, 23, 22, 21, 20, 19, 19, 18, 17, 16, 16, 15, 14, 13, 13, 12, 11, 11, 10, 9, 9, 8, 8, 7, 6, 6];
   const year = date => new Date(date).getUTCFullYear();
   const day = date => new Date(date).getUTCDate();
@@ -34,6 +44,13 @@ const Retirement = (() => {
     return y >= 1900 && y <= 2200 && year(date) === y &&
       new Date(date).getUTCMonth() === m - 1 && day(date) === d ? date : NaN;
   }
+
+  function gradeForSalary(salary) {
+    if (!Number.isFinite(salary) || salary <= 0) return null;
+    return contributionGrades.find(grade => salary <= grade) ?? contributionGrades.at(-1);
+  }
+
+  const contributionAmount = (grade, rate, share = 1) => Math.round(grade * rate * share);
 
   function oldBases(start, endExclusive) {
     const months = fullMonths(start, endExclusive);
@@ -94,8 +111,8 @@ const Retirement = (() => {
       (workMonths >= 120 && retirementAge >= 60);
     const oldAmount = oldEligible ? Math.round(avg * bases) : 0;
 
-    const earlierGrade = num('earlierGrade', '先前月提繳工資', 0, 150000);
-    const recentGrade = num('recentGrade', '最近月提繳工資', 0, 150000);
+    const earlierGrade = num('earlierGrade', '先前月提繳工資', 0, 150000, gradeForSalary(priorSalary));
+    const recentGrade = num('recentGrade', '最近月提繳工資', 0, 150000, gradeForSalary(salary));
     const employerRate = num('employer', '雇主提繳率', 6, 100) / 100;
     const selfRate = num('self', '自提率', 0, 6) / 100;
     const selfStart = optional('selfStart', '自提開始日', change);
@@ -118,8 +135,8 @@ const Retirement = (() => {
       const share = fractions(change, end, month);
       const selfShare = fractions(Math.max(change, selfStart), end, month);
       contributions.push({
-        employer: Math.round(grade * employerRate * share),
-        self: Math.round(grade * selfRate * selfShare),
+        employer: contributionAmount(grade, employerRate, share),
+        self: contributionAmount(grade, selfRate, selfShare),
         start: Math.max(month, change),
         date: Math.min(monthDate(index + 1) - DAY, retire),
         grade,
@@ -275,7 +292,8 @@ const Retirement = (() => {
     return null;
   }
 
-  return { calculate, parseDate, addMonths, age, fullMonths, oldBases, presentValueMonths, iso, cumulative, monthlyAt, accrued, crossover, monthIndex };
+  return { calculate, parseDate, gradeForSalary, contributionAmount, addMonths, age, fullMonths, oldBases,
+    presentValueMonths, iso, cumulative, monthlyAt, accrued, crossover, monthIndex };
 })();
 
 if (typeof module !== 'undefined') module.exports = Retirement;

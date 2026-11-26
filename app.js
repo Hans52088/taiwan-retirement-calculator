@@ -3,14 +3,15 @@
 const example = {
   birth: '1970/06/15', hire: '2000/04/01', change: '2010/07/01', retire: '2029/06/30',
   salary: 92000, priorSalary: 72000, recent: 72, retained: true,
-  earlierGrade: 72800, recentGrade: 92100, employer: 6, self: 3, growth: 5,
+  employer: 6, self: 3, growth: 5,
   payoutRate: 1.1473, high60: 45800, last36: 45800, pre2009: 'auto',
   expense: 43000, customNew: 'cash'
 };
 
 const EL = id => document.getElementById(id);
 const form = EL('inputs');
-const { calculate, parseDate, addMonths, age, fullMonths, iso, cumulative, monthlyAt, accrued, crossover, monthIndex } = Retirement;
+const { calculate, parseDate, gradeForSalary, contributionAmount, addMonths, age, fullMonths, iso, cumulative,
+  monthlyAt, accrued, crossover, monthIndex } = Retirement;
 const format = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat('zh-TW', { style: 'percent', maximumFractionDigits: 12 });
 const dollars = amount => format.format(Math.round(amount)) + ' 元';
@@ -21,6 +22,10 @@ const signed = amount => (amount > 0 ? '+' : '') + format.format(amount);
 const numberOrDash = amount => amount == null ? '—' : dollars(amount);
 const monthEnd = value => addMonths(Date.UTC(new Date(value).getUTCFullYear(), new Date(value).getUTCMonth(), 1), 1) - 86400000;
 const colors = ['#13756d', '#af4e1e', '#345f9e', '#7b4191', '#69711d', '#933b54'];
+const gradeFields = [
+  { salary: 'priorSalary', grade: 'earlierGrade', preview: 'earlier-grade-preview' },
+  { salary: 'salary', grade: 'recentGrade', preview: 'recent-grade-preview' }
+];
 let result;
 
 function node(tag, text, className) {
@@ -326,11 +331,28 @@ function drawChart() {
 function readInputs() {
   const inputs = Object.fromEntries(new FormData(form));
   for (const key of ['retained', 'female']) inputs[key] = form.elements[key].checked;
+  for (const { grade } of gradeFields) inputs[grade + 'Mode'] = form.elements[grade].dataset.mode;
   return inputs;
+}
+
+function refreshGrades() {
+  const employer = form.elements.employer;
+  const self = form.elements.self;
+  for (const { salary, grade, preview } of gradeFields) {
+    const field = form.elements[grade];
+    const manual = field.dataset.mode === 'manual';
+    if (!manual) field.value = gradeForSalary(form.elements[salary].valueAsNumber) ?? '';
+    const mode = manual ? '手動級距' : '自動級距';
+    const message = [field, employer, self].every(input => input.validity.valid) ?
+      mode + ' · 足月雇主 ' + dollars(contributionAmount(field.valueAsNumber, employer.valueAsNumber / 100)) +
+      '／自提 ' + dollars(contributionAmount(field.valueAsNumber, self.valueAsNumber / 100)) : mode;
+    EL(preview).textContent = message;
+  }
 }
 
 function update() {
   const status = EL('form-status');
+  refreshGrades();
   try {
     if (!form.checkValidity()) throw Error('請檢查必填欄位與數字範圍。');
     result = calculate(readInputs());
@@ -355,6 +377,14 @@ function load(values, mode) {
     if (field.type === 'checkbox') field.checked = value === true;
     else field.value = String(value ?? '');
   }
+  for (const { salary, grade } of gradeFields) {
+    const field = form.elements[grade];
+    const savedMode = values[grade + 'Mode'];
+    const expected = gradeForSalary(form.elements[salary].valueAsNumber);
+    const keepSaved = field.value !== '' && (savedMode === 'manual' ||
+      (savedMode !== 'auto' && field.valueAsNumber !== expected));
+    field.dataset.mode = keepSaved ? 'manual' : 'auto';
+  }
   EL('input-mode').textContent = mode;
   update();
 }
@@ -371,11 +401,20 @@ form.addEventListener('submit', event => {
 form.addEventListener('input', event => {
   const field = event.target;
   if (field.hasAttribute('data-date') && /^\d{8}$/.test(field.value)) normalizeDate(field);
+  for (const { salary, grade } of gradeFields) {
+    if (field.name === salary) form.elements[grade].dataset.mode = 'auto';
+    if (field.name === grade) field.dataset.mode = 'manual';
+  }
   EL('input-mode').textContent = '目前使用修改後的資料，輸入只在瀏覽器運算。';
   update();
 });
 form.addEventListener('focusout', event => {
-  if (event.target.hasAttribute('data-date')) normalizeDate(event.target);
+  const field = event.target;
+  if (field.hasAttribute('data-date')) normalizeDate(field);
+  if (field.value === '' && !field.validity.badInput && gradeFields.some(({ grade }) => grade === field.name)) {
+    field.dataset.mode = 'auto';
+    update();
+  }
 });
 EL('chart-age').addEventListener('input', drawChart);
 new ResizeObserver(drawChart).observe(EL('chart').parentElement);

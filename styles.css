@@ -48,6 +48,7 @@ button.secondary:hover { background: #e4f1ee; }
 fieldset, .report, .card { margin: 0; min-width: 0; padding: 1rem 1.15rem 1.15rem; background: white; border: 1px solid var(--line); border-radius: 12px; }
 legend { font-weight: 750; padding: 0 .4em; font-size: 1.12rem; }
 .hint { font-size: .875rem; color: var(--muted); margin: 0 0 .7rem; }
+.grade-preview { margin: .3rem 0 0; font-variant-numeric: tabular-nums; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem .9rem; }
 label { display: block; font-size: .9rem; font-weight: 650; }
 label input:not([type=checkbox]), select { display: block; width: 100%; margin-top: .25rem; color: var(--ink); background: #f9fcfb; border: 1px solid #8ba6a5; border-radius: 7px; padding: .47rem .55rem; font-size: 1rem; }
