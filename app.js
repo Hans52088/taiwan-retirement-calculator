@@ -11,7 +11,7 @@ const example = {
 const EL = id => document.getElementById(id);
 const form = EL('inputs');
 const { calculate, parseDate, gradeForSalary, contributionAmount, addMonths, age, fullMonths, iso, cumulative,
-  monthlyAt, accrued, crossover, monthIndex } = Retirement;
+  monthlyEntriesAt, accrued, crossover, monthIndex } = Retirement;
 const format = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat('zh-TW', { style: 'percent', maximumFractionDigits: 12 });
 const dollars = amount => format.format(Math.round(amount)) + ' 元';
@@ -51,8 +51,10 @@ function table(headers, rows, label, highlight = -1) {
   rows.forEach((row, index) => {
     const line = body.insertRow();
     if (index === highlight) line.className = 'highlight';
-    row.forEach((text, column) => {
-      const cell = node(column ? 'td' : 'th', text);
+    row.forEach((value, column) => {
+      const cell = node(column ? 'td' : 'th');
+      if (value instanceof Node) cell.append(value);
+      else cell.textContent = value;
       if (!column) cell.scope = 'row';
       line.append(cell);
     });
@@ -192,28 +194,55 @@ function ageDate(r, years) {
   return monthEnd(addMonths(r.birth, years * 12));
 }
 
-function changePoints(scheme) {
+function changePoints(entries) {
   const points = new Set();
-  for (const item of scheme.monthly) {
-    points.add(item.date);
-    if (Number.isFinite(item.limit)) points.add(addMonths(item.date, item.limit));
+  for (const item of entries) {
+    points.add(monthEnd(item.date));
+    if (Number.isFinite(item.limit)) points.add(monthEnd(addMonths(item.date, item.limit)));
   }
-  const phases = [...points].sort((a, b) => a - b);
-  return phases.filter((point, i) => !i || monthlyAt(scheme.monthly, point) !== monthlyAt(scheme.monthly, phases[i - 1]));
+  return [...points].sort((a, b) => a - b);
+}
+
+function cashDetails(entries) {
+  if (!entries.length) return '—';
+  const list = node('ul', null, 'payment-list');
+  for (const entry of [...entries].sort((a, b) => a.date - b.date)) {
+    const line = node('li');
+    line.append(node('span', month(entry.date), 'payment-date'), node('strong', dollars(entry.amount)),
+      node('span', entry.label, 'payment-source'));
+    list.append(line);
+  }
+  return list;
+}
+
+function monthlyDetails(entries) {
+  if (!entries.length) return '—';
+  const list = node('ul', null, 'payment-list payment-phases');
+  for (const point of changePoints(entries)) {
+    const active = monthlyEntriesAt(entries, point);
+    const total = active.reduce((sum, item) => sum + item.amount, 0);
+    const line = node('li');
+    const combined = active.length > 1;
+    line.append(node('span', month(point) + ' 起', 'payment-date'),
+      node('strong', (combined ? '合計 ' : '') + dollars(total) + '／月'));
+    const sources = combined ? active.map(item => item.label + ' ' + dollars(item.amount) + '／月') :
+      [active[0]?.label ?? '月領期滿'];
+    for (const source of sources) line.append(node('span', source, 'payment-source'));
+    list.append(line);
+  }
+  return list;
 }
 
 function renderComparison(r) {
-  EL('scheme-results').replaceChildren(table(['方案', '一次領總額', '一次領時點（估計）', '月領分階段合計'],
+  const comparison = table(['方案', '一次領總額', '一次領時點與金額（估計）', '月領分階段合計'],
     r.schemes.map(scheme => {
       const name = scheme.id + ' ' + scheme.name;
       if (!scheme.valid) return [name, '不適用', '—', '—'];
       const lumpSum = scheme.cash.reduce((sum, item) => sum + item.amount, 0);
-      const cash = [...scheme.cash].sort((a, b) => a.date - b.date).map(item =>
-        month(item.date) + ' ' + dollars(item.amount)).join(' ＋ ');
-      const phases = changePoints(scheme).map(point => month(point) + ' 起 ' +
-        dollars(monthlyAt(scheme.monthly, point))).join('；');
-      return [name, dollars(lumpSum), cash || '—', phases || '—'];
-    }), '一次領與月領方案'));
+      return [name, dollars(lumpSum), cashDetails(scheme.cash), monthlyDetails(scheme.monthly)];
+    }), '一次領與月領方案');
+  comparison.classList.add('scheme-table');
+  EL('scheme-results').replaceChildren(comparison);
 
   const schemes = r.schemes.filter(scheme => scheme.valid);
   if (schemes.length) {

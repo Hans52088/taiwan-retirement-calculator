@@ -233,12 +233,14 @@ const Retirement = (() => {
     const preferredLump = oneTime || shortLump;
 
     const newFirst = monthDate(monthIndex(newDate) + 1);
-    const oldCash = oldAmount ? [{ date: end, amount: oldAmount }] : [];
-    const newCash = hasAccount ? [{ date: newDate, amount: Math.round(atClaim.total) }] : [];
-    const newStream = newMonthly === null ? [] : [{ date: newFirst, amount: newMonthly, limit: life * 12 }];
-    const stream = item => item ? [{ ...item, limit: Infinity }] : [];
+    const oldCash = oldAmount ? [{ date: end, amount: oldAmount, label: '勞退舊制退休金' }] : [];
+    const newCash = hasAccount ? [{ date: newDate, amount: Math.round(atClaim.total), label: '勞退新制一次退休金' }] : [];
+    const newStream = newMonthly === null ? [] :
+      [{ date: newFirst, amount: newMonthly, limit: life * 12, label: '勞退新制月退休金' }];
+    const stream = item => item ? [{ ...item, limit: Infinity, label: '勞保老年年金' }] : [];
+    const insuranceCash = preferredLump ? [{ ...preferredLump, label: '勞保' + preferredLump.label }] : [];
     const schemes = [
-      { id: 'A', name: '全部一次領', cash: [...oldCash, ...newCash, ...(preferredLump ? [preferredLump] : [])], monthly: [], valid: !!preferredLump },
+      { id: 'A', name: '全部一次領', cash: [...oldCash, ...newCash, ...insuranceCash], monthly: [], valid: !!preferredLump },
       { id: 'B', name: '勞退一次領・勞保最早月領', cash: [...oldCash, ...newCash], monthly: stream(early), valid: !!early },
       { id: 'C', name: '勞退一次領・勞保全額月領', cash: [...oldCash, ...newCash], monthly: stream(regular), valid: !!regular },
       { id: 'D', name: '勞退月領・勞保最早月領', cash: oldCash, monthly: [...newStream, ...stream(early)], valid: !!early && newMonthly !== null },
@@ -271,11 +273,11 @@ const Retirement = (() => {
       Math.max(0, Math.min(item.limit, monthIndex(date) - monthIndex(item.date) + Number(date >= item.date))), 0);
   }
 
-  function monthlyAt(entries, date) {
-    return entries.reduce((sum, item) => {
+  function monthlyEntriesAt(entries, date) {
+    return entries.filter(item => {
       const elapsed = monthIndex(date) - monthIndex(item.date);
-      return sum + (date >= item.date && elapsed < item.limit ? item.amount : 0);
-    }, 0);
+      return date >= item.date && elapsed < item.limit;
+    });
   }
 
   function cumulative(scheme, date) {
@@ -293,7 +295,7 @@ const Retirement = (() => {
   }
 
   return { calculate, parseDate, gradeForSalary, contributionAmount, addMonths, age, fullMonths, oldBases,
-    presentValueMonths, iso, cumulative, monthlyAt, accrued, crossover, monthIndex };
+    presentValueMonths, iso, cumulative, monthlyEntriesAt, accrued, crossover, monthIndex };
 })();
 
 if (typeof module !== 'undefined') module.exports = Retirement;

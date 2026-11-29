@@ -83,6 +83,19 @@ th:first-child, td:first-child { text-align: left; }
 thead { background: #e8f4f0; }
 tbody th { font-weight: 650; }
 tbody tr:nth-child(even) { background: #f6faf9; }
+.scheme-table th, .scheme-table td { vertical-align: top; }
+.scheme-table th:first-child { min-width: 9rem; white-space: normal; }
+.scheme-table th:nth-child(n+3), .scheme-table td:nth-child(n+3) {
+  min-width: 12rem;
+  text-align: left;
+  white-space: normal;
+}
+.payment-list { list-style: none; margin: 0; padding: 0; }
+.payment-list li + li { margin-top: .3rem; }
+.payment-list strong { display: inline-block; white-space: nowrap; }
+.payment-date { display: inline-block; margin-right: .5rem; color: var(--muted); white-space: nowrap; }
+.payment-source { display: block; color: var(--muted); }
+.payment-phases li + li { padding-top: .3rem; border-top: 1px solid var(--line); }
 tr.highlight { background: #fdf0dc !important; }
 .chart-head { align-items: center; }
 .chart-head label { min-width: 150px; }
