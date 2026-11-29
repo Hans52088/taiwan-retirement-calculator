@@ -17,7 +17,7 @@ const percent = new Intl.NumberFormat('zh-TW', { style: 'percent', maximumFracti
 const dollars = amount => format.format(Math.round(amount)) + ' 元';
 const date = value => iso(value).replaceAll('-', '/');
 const month = value => date(value).slice(0, 7);
-const term = months => Math.floor(months / 12) + ' 年 ' + format.format(months % 12) + ' 個月';
+const term = (months, yearUnit = '年') => Math.floor(months / 12) + ' ' + yearUnit + ' ' + format.format(months % 12) + ' 個月';
 const signed = amount => (amount > 0 ? '+' : '') + format.format(amount);
 const numberOrDash = amount => amount == null ? '—' : dollars(amount);
 const monthEnd = value => addMonths(Date.UTC(new Date(value).getUTCFullYear(), new Date(value).getUTCMonth(), 1), 1) - 86400000;
@@ -268,7 +268,7 @@ function renderComparison(r) {
     atLeast(series(r.regular), date => accrued(series(r.early), date), r.regular.date) : null;
   const account = r.newMonthly !== null ? atLeast([{ date: r.newFirst, amount: r.newMonthly, limit: r.life * 12 }],
     () => Math.round(r.atClaim.total), r.newFirst) : null;
-  const hit = value => value == null ? '—' : month(value) + '（' + term(fullMonths(r.birth, value)) + '）';
+  const hit = value => value == null ? '—' : month(value) + '（' + term(fullMonths(r.birth, value), '歲') + '）';
   EL('break-even').replaceChildren(table(['累積金額比較', '首次達到或超過'], [
     ['勞保最早月領追上一次領', hit(early)],
     ['勞保全額月領追上一次領', hit(regular)],
