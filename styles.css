@@ -39,19 +39,26 @@ h3 { font-size: 1.18rem; }
 .section { margin-block: 2.25rem; scroll-margin-top: 1rem; }
 .section-head, .chart-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1rem; }
 .section-head p, .sources > p { color: var(--muted); margin: .4rem 0 0; }
-.actions { display: flex; gap: .55rem; align-items: center; flex-wrap: wrap; max-width: 100%; }
-.case-picker { max-width: 100%; }
-.case-picker input[type="file"] { width: 17.5rem; max-width: 100%; padding: .2rem; }
-.case-picker input::file-selector-button {
-  font: inherit;
+.actions { display: flex; gap: .55rem; align-items: stretch; flex-wrap: wrap; max-width: 100%; }
+.actions > * { white-space: nowrap; }
+.actions .case-picker { position: relative; display: inline-flex; align-items: center; font-size: 1rem; cursor: pointer; }
+.case-picker input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
   cursor: pointer;
-  color: var(--teal);
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: .35rem .5rem;
-  margin-inline-end: .4rem;
 }
+.case-picker input::file-selector-button {
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.case-picker input::-webkit-file-upload-button { width: 100%; height: 100%; cursor: pointer; }
+.case-picker:focus-within { outline: 3px solid #b45b13; outline-offset: 3px; }
 .case-paste { margin: 0 0 .7rem; }
 .case-paste label { margin-top: .45rem; }
 .case-paste textarea {
@@ -65,10 +72,10 @@ h3 { font-size: 1.18rem; }
 }
 .case-status { margin: 0 0 .7rem; color: var(--teal); }
 .case-status.error { color: #923630; }
-button { border: 1px solid var(--teal); border-radius: 8px; font-weight: 700; padding: .55rem .9rem; background: var(--teal); color: white; }
+button, .case-picker { border: 1px solid var(--teal); border-radius: 8px; font-weight: 700; padding: .55rem .9rem; background: var(--teal); color: white; }
 button:hover { background: #0c5550; color: white; }
-button.secondary { color: var(--teal); background: white; border-color: var(--line); }
-button.secondary:hover { background: #e4f1ee; }
+.secondary { color: var(--teal); background: white; border-color: var(--line); }
+.secondary:hover { background: #e4f1ee; }
 .panels, .report-grid, .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 fieldset, .report, .card { margin: 0; min-width: 0; padding: 1rem 1.15rem 1.15rem; background: white; border: 1px solid var(--line); border-radius: 12px; }
 legend { font-weight: 750; padding: 0 .4em; font-size: 1.12rem; }

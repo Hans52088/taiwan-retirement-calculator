@@ -2,7 +2,7 @@
 
 const example = {
   birth: '1970/06/15', hire: '2000/04/01', change: '2010/07/01', retire: '2029/06/30',
-  salary: 92000, priorSalary: 72000, recent: 72, retained: true,
+  salary: 50000, priorSalary: 45000, recent: 72, retained: true,
   employer: 6, self: 3, growth: 5,
   payoutRate: 1.1473, high60: 45800, last36: 45800, pre2009: 'auto',
   expense: 43000, customNew: 'cash'
@@ -140,8 +140,8 @@ function renderAmounts(r) {
     card('勞退舊制', r.oldEligible && r.bases ? dollars(r.oldAmount) : '—',
       format.format(r.bases) + ' 基數 × ' + dollars(r.avg) + ' 月平均工資。' + oldInfo),
     card('勞退新制一次領', r.hasAccount ? dollars(r.atClaim.total) : '無專戶', r.hasAccount ?
-      '預計 ' + date(r.newDate) + ' 可申請；' + (r.newMonthly === null ? '依輸入提繳年資僅能一次領' :
-      '或選初期約 ' + dollars(r.newMonthly) + '／月，按季入帳') : '可輸入既有專戶資料'),
+      '預計 ' + date(r.newDate) + ' 可申請。' + (r.newMonthly === null ? '依輸入提繳年資僅能一次領' :
+      '也可選擇月領，約 ' + dollars(r.newMonthly) + '／月，按季入帳') : '可輸入既有專戶資料'),
     card('勞保一次領', numberOrDash(r.oneTime?.amount ?? r.shortLump?.amount),
       [r.oneTime, r.shortLump].filter(Boolean).map(item => item.label + ' ' + date(item.date) +
         ' 可申請，' + format.format(item.units) + ' 個月、' + dollars(item.amount)).join('；') || '依輸入未符合一次給付資格'),
@@ -450,7 +450,7 @@ new ResizeObserver(drawChart).observe(EL('chart').parentElement);
 EL('reset').addEventListener('click', () => {
   EL('case-status').hidden = true;
   EL('case-text').value = '';
-  load(example, '目前使用匿名示例，欄位可直接修改。輸入只在瀏覽器運算。');
+  load(example, '目前使用匿名案例，欄位可直接修改。輸入只在瀏覽器運算。');
 });
 EL('export').addEventListener('click', () => {
   const json = JSON.stringify(readInputs(), null, 2) + '\n';
@@ -507,4 +507,4 @@ EL('case-paste-import').addEventListener('click', () => {
     showCaseStatus('無法匯入，請貼上完整的案例 JSON 文字。', true);
   }
 });
-load(example, '目前使用匿名示例，欄位可直接修改。輸入只在瀏覽器運算。');
+load(example, '目前使用匿名案例，欄位可直接修改。輸入只在瀏覽器運算。');
