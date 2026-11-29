@@ -7,9 +7,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="description" content="試算臺灣勞退新舊制、勞保老年給付，並比較退休後的請領時點和累積金額。">
   <title>臺灣退休金試算｜勞保與勞退</title>
-  <link rel="stylesheet" href="styles.css?v=1.4.1">
-  <script defer src="calculator.js?v=1.4.1"></script>
-  <script defer src="app.js?v=1.4.1"></script>
+  <link rel="stylesheet" href="styles.css?v=1.4.2">
+  <script defer src="calculator.js?v=1.4.2"></script>
+  <script defer src="app.js?v=1.4.2"></script>
 </head>
 <body>
   <a class="skip" href="#settings">跳到試算設定</a>
@@ -32,11 +32,19 @@
         <div><h2 id="settings-title">試算設定</h2><p id="input-mode">目前使用匿名示例，欄位可直接修改。輸入只在瀏覽器運算。</p></div>
         <div class="actions">
           <button type="button" id="reset" class="secondary">恢復匿名示例</button>
-          <button type="button" id="import" class="secondary">匯入本機案例</button>
+          <label class="case-picker" for="case-file">匯入本機案例
+            <input type="file" id="case-file">
+          </label>
           <button type="button" id="export" class="secondary">匯出案例</button>
-          <input type="file" id="case-file" accept=".json,application/json" hidden>
         </div>
       </div>
+      <details class="case-paste" id="case-paste">
+        <summary>無法選檔時，貼上案例內容</summary>
+        <label for="case-text">案例 JSON 文字</label>
+        <textarea id="case-text" rows="4" maxlength="100000" spellcheck="false" autocomplete="off"></textarea>
+        <button type="button" id="case-paste-import" class="secondary">匯入貼上的案例</button>
+      </details>
+      <p class="case-status" id="case-status" role="status" hidden></p>
       <form id="inputs" autocomplete="off">
         <div class="panels">
           <fieldset>
@@ -166,6 +174,6 @@
       </div>
     </section>
   </main>
-  <footer class="wrap footer"><span>臺灣退休金試算 · 瀏覽器本機運算</span><span>作者 WHY · 版本 v1.4.1</span></footer>
+  <footer class="wrap footer"><span>臺灣退休金試算 · 瀏覽器本機運算</span><span>作者 WHY · 版本 v1.4.2</span></footer>
 </body>
 </html>

@@ -447,8 +447,11 @@ form.addEventListener('focusout', event => {
 });
 EL('chart-age').addEventListener('input', drawChart);
 new ResizeObserver(drawChart).observe(EL('chart').parentElement);
-EL('reset').addEventListener('click', () => load(example, '目前使用匿名示例，欄位可直接修改。輸入只在瀏覽器運算。'));
-EL('import').addEventListener('click', () => EL('case-file').click());
+EL('reset').addEventListener('click', () => {
+  EL('case-status').hidden = true;
+  EL('case-text').value = '';
+  load(example, '目前使用匿名示例，欄位可直接修改。輸入只在瀏覽器運算。');
+});
 EL('export').addEventListener('click', () => {
   const json = JSON.stringify(readInputs(), null, 2) + '\n';
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
@@ -460,20 +463,48 @@ EL('export').addEventListener('click', () => {
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
+function showCaseStatus(message, isError = false) {
+  const status = EL('case-status');
+  status.textContent = message;
+  status.classList.toggle('error', isError);
+  status.hidden = false;
+}
+
+function importCase(text) {
+  if (text.length > 100000) throw Error('案例內容過大。');
+  const values = JSON.parse(text.trim());
+  if (!values || typeof values !== 'object' || Array.isArray(values) ||
+    !['birth', 'hire', 'retire'].every(key => typeof values[key] === 'string')) throw Error('案例格式不符。');
+  load({ ...example, ...values }, '已匯入本機案例。案例資料留在瀏覽器。');
+  EL('case-text').value = '';
+  showCaseStatus(result ? '案例已匯入，試算已更新。' : '案例已匯入，請依表單訊息檢查欄位。');
+}
+
 EL('case-file').addEventListener('change', async event => {
-  const file = event.target.files[0];
+  const picker = event.target;
+  const file = picker.files[0];
   if (!file) return;
+  picker.disabled = true;
+  showCaseStatus('正在讀取案例檔案…');
   try {
-    if (file.size > 100000) throw Error();
-    const values = JSON.parse(await file.text());
-    if (!values || typeof values !== 'object' || Array.isArray(values) ||
-      !['birth', 'hire', 'retire'].every(key => typeof values[key] === 'string')) throw Error();
-    load({ ...example, ...values }, '已匯入本機案例。檔案與輸入都留在瀏覽器。');
+    if (file.size > 100000) {
+      showCaseStatus('案例檔案過大，請選擇試算網頁匯出的 JSON 檔。', true);
+      return;
+    }
+    importCase(await file.text());
   } catch {
-    EL('form-status').className = 'error';
-    EL('form-status').textContent = '無法讀取本機案例，請選擇有效的試算 JSON 檔案。';
+    showCaseStatus('無法匯入，請選擇試算網頁匯出的 JSON 檔。', true);
   } finally {
-    event.target.value = '';
+    picker.value = '';
+    picker.disabled = false;
+  }
+});
+EL('case-paste-import').addEventListener('click', () => {
+  try {
+    importCase(EL('case-text').value);
+    EL('case-paste').open = false;
+  } catch {
+    showCaseStatus('無法匯入，請貼上完整的案例 JSON 文字。', true);
   }
 });
 load(example, '目前使用匿名示例，欄位可直接修改。輸入只在瀏覽器運算。');
